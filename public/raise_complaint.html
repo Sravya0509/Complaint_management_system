@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Raise Complaint - Grievance Portal</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+</head>
+<body>
+    <nav>
+        <a href="/" class="nav-brand"><i class="ri-shield-check-line"></i> Grievance Portal</a>
+        <div id="nav-right"></div>
+    </nav>
+
+    <div class="container" style="max-width: 800px;">
+        <a href="javascript:history.back()" style="color: var(--text-muted); text-decoration: none; display: inline-flex; align-items: center; gap: 5px; margin-bottom: 2rem;">
+            <i class="ri-arrow-left-line"></i> Back to Dashboard
+        </a>
+
+        <div class="card">
+            <h2 style="margin-bottom: 2rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem;">
+                <i class="ri-edit-2-line" style="color: var(--primary);"></i> Raise a New Complaint
+            </h2>
+
+            <form id="complaintForm">
+                <div class="form-group">
+                    <label>Category</label>
+                    <select class="form-control" id="category" required style="appearance: none; cursor: pointer;">
+                        <option value="" disabled selected>Select the nature of your grievance...</option>
+                        <option value="Academic">Academic / Teaching</option>
+                        <option value="Infrastructure">Infrastructure / Facilities</option>
+                        <option value="Hostel & Mess">Hostel & Mess</option>
+                        <option value="Administration">Administration / Fees</option>
+                        <option value="Ragging / Harassment">Ragging / Harassment (Strictly Confidential)</option>
+                        <option value="Others">Others</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Detailed Description</label>
+                    <textarea class="form-control" id="description" rows="8" required 
+                              placeholder="Please provide clear and concise details about your grievance. Avoid emotional language. Be objective."
+                              style="resize: vertical;"></textarea>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 2rem;">
+                    <a href="javascript:history.back()" class="btn" style="background: transparent; border: 1px solid var(--border-color); color: var(--text-muted);">Cancel</a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="ri-send-plane-fill"></i> Submit Grievance
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/js/utils.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = await checkSession('student');
+            if (!user) return;
+        });
+
+        document.getElementById('complaintForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const category = document.getElementById('category').value;
+            const description = document.getElementById('description').value;
+
+            if (!category || !description) {
+                return showToast('Please fill all fields', 'error');
+            }
+
+            try {
+                const btn = e.target.querySelector('button[type="submit"]');
+                const orig = btn.innerHTML;
+                btn.innerHTML = '<i class="ri-loader-4-line ri-spin"></i> Submitting...';
+                btn.disabled = true;
+
+                const res = await apiFetch('/api/complaints', {
+                    method: 'POST',
+                    body: JSON.stringify({ category, description })
+                });
+
+                if (res.success) {
+                    showToast('Grievance registered successfully', 'success');
+                    setTimeout(() => window.location.href = '/student_dashboard.html', 1500);
+                }
+            } catch (err) {
+                const btn = e.target.querySelector('button[type="submit"]');
+                btn.innerHTML = '<i class="ri-send-plane-fill"></i> Submit Grievance';
+                btn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

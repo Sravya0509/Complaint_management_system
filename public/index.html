@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Premium Complaint System</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <!-- Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+</head>
+
+<body>
+    <nav>
+        <a href="/" class="nav-brand"><i class="ri-shield-check-line"></i> Student Complaints Portal</a>
+    </nav>
+
+    <div class="container">
+        <div class="glass-panel login-container">
+            <h2 style="text-align: center; margin-bottom: 0.5rem; font-weight: 800; font-size: 2.2rem;">Welcome Back
+            </h2>
+            <p style="text-align: center; color: var(--text-muted); margin-bottom: 2rem; font-size: 0.95rem;">Please
+                select your role to continue securely.</p>
+
+            <div class="role-tabs">
+                <button class="role-tab active" data-role="student"><i class="ri-graduation-cap-line"></i>
+                    Student</button>
+                <button class="role-tab" data-role="faculty"><i class="ri-briefcase-4-line"></i> Faculty</button>
+                <button class="role-tab" data-role="admin"><i class="ri-admin-line"></i> Admin</button>
+            </div>
+
+            <form id="loginForm">
+                <input type="hidden" name="role_type" id="role_type" value="student">
+
+                <div id="studentFields" style="animation: slideUp 0.3s ease;">
+                    <div class="form-group">
+                        <label>Institutional Email</label>
+                        <input type="email" class="form-control" name="email" id="email"
+                            placeholder="student@nbkrist.org">
+                    </div>
+                    <div class="form-group">
+                        <label>Roll Number</label>
+                        <input type="text" class="form-control" name="roll_number" id="roll_number"
+                            placeholder="Enter Registration No">
+                    </div>
+                    <div class="form-group">
+                        <label>Branch</label>
+                        <select class="form-control" name="branch" id="branch" style="appearance: none;">
+                            <option value="default">Select Branch</option>
+                            <option value="CSE">Computer Science (CSE)</option>
+                            <option value="ECE">Electronics (ECE)</option>
+                            <option value="EEE">Electrical (EEE)</option>
+                            <option value="MECH">Mechanical (MECH)</option>
+                            <option value="CIVIL">Civil Engineering</option>
+                            <option value="IT">Information Tech (IT)</option>
+                            <option value="AIDS">AI & Data Science</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="staffFields" style="display: none; animation: slideUp 0.3s ease;">
+                    <div class="form-group">
+                        <label>Username</label>
+                        <input type="text" class="form-control" name="username" id="username"
+                            placeholder="Enter designated username">
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" class="form-control" name="password" id="password"
+                            placeholder="••••••••">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary"
+                    style="width: 100%; margin-top: 1rem; padding: 1rem; font-size: 1.05rem;">
+                    Secure Login <i class="ri-arrow-right-line" style="margin-left: 0.5rem"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script src="/js/utils.js"></script>
+    <script>
+        // Session Check
+        fetch('/api/session').then(r => r.json()).then(data => {
+            if (data.loggedin) window.location.href = `/${data.role}_dashboard.html`;
+        });
+
+        // Tab Switching Logic
+        const tabs = document.querySelectorAll('.role-tab');
+        const roleInput = document.getElementById('role_type');
+        const studentFields = document.getElementById('studentFields');
+        const staffFields = document.getElementById('staffFields');
+
+        tabs.forEach(tab => {
+            tab.addEventListener('click', (e) => {
+                const target = e.currentTarget;
+                tabs.forEach(t => t.classList.remove('active'));
+                target.classList.add('active');
+
+                const role = target.getAttribute('data-role');
+                roleInput.value = role;
+
+                if (role === 'student') {
+                    studentFields.style.display = 'block';
+                    staffFields.style.display = 'none';
+                } else {
+                    studentFields.style.display = 'none';
+                    staffFields.style.display = 'block';
+                }
+            });
+        });
+
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const data = { role_type: roleInput.value };
+
+            if (data.role_type === 'student') {
+                data.email = document.getElementById('email').value;
+                data.roll_number = document.getElementById('roll_number').value;
+                data.branch = document.getElementById('branch').value;
+
+                if (!data.email || !data.roll_number) return showToast('Please enter all fields', 'error');
+            } else {
+                data.username = document.getElementById('username').value;
+                data.password = document.getElementById('password').value;
+
+                if (!data.username || !data.password) return showToast('Please enter credentials', 'error');
+            }
+
+            try {
+                const btn = e.target.querySelector('button');
+                const orig = btn.innerHTML;
+                btn.innerHTML = '<i class="ri-loader-4-line ri-spin"></i> Authenticating...';
+                btn.disabled = true;
+
+                const res = await apiFetch('/api/login', {
+                    method: 'POST',
+                    body: JSON.stringify(data)
+                });
+                if (res.success) window.location.href = res.redirect;
+            } catch (err) {
+                const btn = e.target.querySelector('button');
+                btn.innerHTML = 'Secure Login <i class="ri-arrow-right-line" style="margin-left: 0.5rem"></i>';
+                btn.disabled = false;
+            }
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Grievance Portal</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+</head>
+<body>
+    <nav>
+        <a href="/" class="nav-brand"><i class="ri-shield-check-line"></i> Grievance Portal</a>
+        <div id="nav-right"></div>
+    </nav>
+
+    <div class="container">
+        <div class="dashboard-grid">
+            <div class="sidebar">
+                <div class="card" style="position: sticky; top: 100px;">
+                    <div style="text-align: center; margin-bottom: 2rem;">
+                        <div style="width: 80px; height: 80px; border-radius: 50%; background: linear-gradient(135deg, var(--danger), var(--warning)); margin: 0 auto 1rem; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; color: white;">
+                            <i class="ri-admin-fill"></i>
+                        </div>
+                        <h3 id="sidebarName">Admin</h3>
+                        <p style="color: var(--text-muted); font-size: 0.9rem;">Super User Access</p>
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 0.8rem; margin-top: 2rem; border-top: 1px solid var(--border-color); padding-top: 1.5rem;">
+                        <button id="tabComplaints" class="btn btn-primary" style="justify-content: flex-start; width: 100%;">
+                            <i class="ri-dashboard-line"></i> Complaints
+                        </button>
+                        <button id="tabFaculty" class="btn" style="justify-content: flex-start; color: var(--text-muted); background: transparent; width: 100%;">
+                            <i class="ri-team-line"></i> Manage Faculty
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="main-content">
+                <div id="complaintsSection" class="card">
+                    <div class="card-header">
+                        <h2><i class="ri-global-line" style="vertical-align: middle; margin-right: 8px;"></i> All Institute Complaints</h2>
+                    </div>
+                    
+                    <div style="overflow-x: auto;">
+                        <table id="complaintsTable">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Branch</th>
+                                    <th>Student Roll</th>
+                                    <th>Category</th>
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td colspan="6" style="text-align:center;">Loading...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="facultySection" style="display: none; flex-direction: column; gap: 2rem;">
+                    <div class="card">
+                        <div class="card-header" style="margin-bottom: 0;">
+                            <h2><i class="ri-team-line" style="vertical-align: middle; margin-right: 8px;"></i> Faculty Members</h2>
+                        </div>
+                        <div style="overflow-x: auto; margin-top: 1.5rem;">
+                            <table id="facultyTable">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Username</th>
+                                        <th>Branch</th>
+                                        <th style="text-align: right;">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td colspan="4" style="text-align:center;">Loading...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h2 style="margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem;">
+                            <i class="ri-user-add-line" style="color: var(--primary); vertical-align: middle; margin-right: 8px;"></i> Add New Faculty
+                        </h2>
+                        <form id="addFacultyForm">
+                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem;">
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <label>Username</label>
+                                    <input type="text" class="form-control" id="fUsername" placeholder="e.g. jsmith" required>
+                                </div>
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <label>Password</label>
+                                    <input type="password" class="form-control" id="fPassword" placeholder="••••••••" required>
+                                </div>
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <label>Branch</label>
+                                    <select class="form-control" id="fBranch" style="appearance: none; cursor: pointer;" required>
+                                        <option value="" disabled selected>Select branch...</option>
+                                        <option value="CSE">Computer Science (CSE)</option>
+                                        <option value="ECE">Electronics (ECE)</option>
+                                        <option value="EEE">Electrical (EEE)</option>
+                                        <option value="MECH">Mechanical (MECH)</option>
+                                        <option value="CIVIL">Civil Engineering</option>
+                                        <option value="IT">Info Tech (IT)</option>
+                                        <option value="AIDS">AI & Data Science</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div style="display: flex; justify-content: flex-end; margin-top: 2rem;">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="ri-user-add-line"></i> Register Faculty
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/utils.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = await checkSession('admin');
+            if (!user) return;
+            
+            document.getElementById('sidebarName').textContent = user.username.toUpperCase();
+
+            // Tab toggling logic
+            const btnComplaints = document.getElementById('tabComplaints');
+            const btnFaculty = document.getElementById('tabFaculty');
+            const complaintsSection = document.getElementById('complaintsSection');
+            const facultySection = document.getElementById('facultySection');
+
+            btnComplaints.addEventListener('click', () => {
+                btnComplaints.className = 'btn btn-primary';
+                btnComplaints.style.background = 'linear-gradient(135deg, var(--primary), var(--secondary))';
+                btnComplaints.style.color = 'white';
+
+                btnFaculty.className = 'btn';
+                btnFaculty.style.background = 'transparent';
+                btnFaculty.style.color = 'var(--text-muted)';
+
+                complaintsSection.style.display = 'block';
+                facultySection.style.display = 'none';
+            });
+
+            btnFaculty.addEventListener('click', () => {
+                btnFaculty.className = 'btn btn-primary';
+                btnFaculty.style.background = 'linear-gradient(135deg, var(--primary), var(--secondary))';
+                btnFaculty.style.color = 'white';
+
+                btnComplaints.className = 'btn';
+                btnComplaints.style.background = 'transparent';
+                btnComplaints.style.color = 'var(--text-muted)';
+
+                complaintsSection.style.display = 'none';
+                facultySection.style.display = 'flex';
+                loadFaculties();
+            });
+
+            // Load Complaints
+            async function loadComplaints() {
+                try {
+                    const complaints = await apiFetch('/api/complaints');
+                    const tbody = document.querySelector('#complaintsTable tbody');
+                    tbody.innerHTML = '';
+                    
+                    if (complaints.length === 0) {
+                        tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 3rem;">
+                            <i class="ri-check-double-line" style="font-size: 3rem; display: block; margin-bottom: 1rem; color: var(--success);"></i>
+                            Zero complaints across the institute.
+                        </td></tr>`;
+                        return;
+                    }
+
+                    complaints.forEach(c => {
+                        const tr = document.createElement('tr');
+                        tr.onclick = () => window.location.href = `/complaint_details.html?id=${c.id}`;
+                        tr.innerHTML = `
+                            <td style="font-weight: 600; color: var(--primary);">#${c.id}</td>
+                            <td><span class="badge" style="background: rgba(255,255,255,0.1); border: 1px solid var(--border-color);">${c.student_branch}</span></td>
+                            <td style="font-family: monospace;">${c.student_roll}</td>
+                            <td>${c.category}</td>
+                            <td style="color: var(--text-muted); font-size: 0.9rem;">${timeAgo(c.timestamp)}</td>
+                            <td><span class="${statusBadgeClass(c.status)}">${c.status}</span></td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                } catch (e) {
+                    document.querySelector('#complaintsTable tbody').innerHTML = 
+                        `<tr><td colspan="6" style="text-align:center; color: var(--danger);">Failed to load</td></tr>`;
+                }
+            }
+
+            // Load Faculty members
+            async function loadFaculties() {
+                try {
+                    const faculties = await apiFetch('/api/faculties');
+                    const tbody = document.querySelector('#facultyTable tbody');
+                    tbody.innerHTML = '';
+
+                    if (faculties.length === 0) {
+                        tbody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: var(--text-muted); padding: 3rem;">
+                            <i class="ri-user-unfollow-line" style="font-size: 3rem; display: block; margin-bottom: 1rem;"></i>
+                            No faculty members registered yet.
+                        </td></tr>`;
+                        return;
+                    }
+
+                    faculties.forEach(f => {
+                        const tr = document.createElement('tr');
+                        tr.style.cursor = 'default';
+                        tr.innerHTML = `
+                            <td style="font-weight: 600; color: var(--primary);">#${f.id}</td>
+                            <td style="font-weight: 500;">${f.username}</td>
+                            <td><span class="badge" style="background: rgba(255,255,255,0.1); border: 1px solid var(--border-color);">${f.branch}</span></td>
+                            <td style="text-align: right;">
+                                <button class="btn btn-danger btn-delete" data-id="${f.id}" style="padding: 0.35rem 0.85rem; font-size: 0.8rem;">
+                                    <i class="ri-delete-bin-line"></i> Delete
+                                </button>
+                            </td>
+                        `;
+                        // Handle delete button click
+                        tr.querySelector('.btn-delete').addEventListener('click', async (e) => {
+                            e.stopPropagation();
+                            if (confirm(`Are you sure you want to delete faculty member "${f.username}"?`)) {
+                                try {
+                                    const res = await apiFetch(`/api/faculties/${f.id}`, { method: 'DELETE' });
+                                    if (res.success) {
+                                        showToast('Faculty deleted successfully', 'success');
+                                        loadFaculties();
+                                    }
+                                } catch (err) {}
+                            }
+                        });
+                        tbody.appendChild(tr);
+                    });
+                } catch (e) {
+                    document.querySelector('#facultyTable tbody').innerHTML = 
+                        `<tr><td colspan="4" style="text-align:center; color: var(--danger);">Failed to load faculties</td></tr>`;
+                }
+            }
+
+            // Add Faculty Form Submission
+            document.getElementById('addFacultyForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const username = document.getElementById('fUsername').value.trim();
+                const password = document.getElementById('fPassword').value;
+                const branch = document.getElementById('fBranch').value;
+
+                if (!username || !password || !branch) {
+                    return showToast('All fields are required', 'error');
+                }
+
+                try {
+                    const btn = e.target.querySelector('button[type="submit"]');
+                    const origHtml = btn.innerHTML;
+                    btn.innerHTML = '<i class="ri-loader-4-line ri-spin"></i> Registering...';
+                    btn.disabled = true;
+
+                    const res = await apiFetch('/api/faculties', {
+                        method: 'POST',
+                        body: JSON.stringify({ username, password, branch })
+                    });
+
+                    if (res.success) {
+                        showToast('Faculty registered successfully', 'success');
+                        document.getElementById('addFacultyForm').reset();
+                        loadFaculties();
+                    }
+                } catch (err) {
+                    // Toast is already shown by apiFetch
+                } finally {
+                    const btn = e.target.querySelector('button[type="submit"]');
+                    btn.innerHTML = '<i class="ri-user-add-line"></i> Register Faculty';
+                    btn.disabled = false;
+                }
+            });
+
+            // Initial load of complaints
+            loadComplaints();
+        });
+    </script>
+</body>
+</html>

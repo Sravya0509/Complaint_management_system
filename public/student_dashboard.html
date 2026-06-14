@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard - Grievance Portal</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+</head>
+<body>
+    <nav>
+        <a href="/" class="nav-brand"><i class="ri-shield-check-line"></i> Grievance Portal</a>
+        <div id="nav-right"></div>
+    </nav>
+
+    <div class="container">
+        <div class="dashboard-grid">
+            <div class="sidebar">
+                <div class="card" style="position: sticky; top: 100px;">
+                    <div style="text-align: center; margin-bottom: 2rem;">
+                        <div style="width: 80px; height: 80px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--secondary)); margin: 0 auto 1rem; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; color: white;">
+                            <i class="ri-user-smile-line"></i>
+                        </div>
+                        <h3 id="sidebarName">Student</h3>
+                        <p id="sidebarBranch" style="color: var(--text-muted); font-size: 0.9rem;"></p>
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 0.8rem;">
+                        <a href="/student_dashboard.html" class="btn btn-primary" style="justify-content: flex-start; background: rgba(99, 102, 241, 0.15); color: var(--primary); box-shadow: none;">
+                            <i class="ri-dashboard-line"></i> My Complaints
+                        </a>
+                        <a href="/raise_complaint.html" class="btn" style="justify-content: flex-start; color: var(--text-muted);">
+                            <i class="ri-add-circle-line"></i> Raise Complaint
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="main-content">
+                <div class="card">
+                    <div class="card-header">
+                        <h2><i class="ri-history-line" style="vertical-align: middle; margin-right: 8px;"></i> My Complaint History</h2>
+                        <a href="/raise_complaint.html" class="btn btn-primary">
+                            <i class="ri-add-line"></i> New Complaint
+                        </a>
+                    </div>
+                    
+                    <div style="overflow-x: auto;">
+                        <table id="complaintsTable">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Category</th>
+                                    <th>Date & Time</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td colspan="4" style="text-align:center;">Loading...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/utils.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = await checkSession('student');
+            if (!user) return;
+            
+            document.getElementById('sidebarName').textContent = user.roll_number;
+            document.getElementById('sidebarBranch').textContent = `Branch: ${user.branch}`;
+
+            try {
+                const complaints = await apiFetch('/api/complaints');
+                const tbody = document.querySelector('#complaintsTable tbody');
+                tbody.innerHTML = '';
+                
+                if (complaints.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: var(--text-muted); padding: 3rem;">
+                        <i class="ri-inbox-archive-line" style="font-size: 3rem; display: block; margin-bottom: 1rem;"></i>
+                        No complaints raised yet.
+                    </td></tr>`;
+                    return;
+                }
+
+                complaints.forEach(c => {
+                    const tr = document.createElement('tr');
+                    tr.onclick = () => window.location.href = `/complaint_details.html?id=${c.id}`;
+                    tr.innerHTML = `
+                        <td style="font-weight: 600; color: var(--primary);">#${c.id}</td>
+                        <td>${c.category}</td>
+                        <td style="color: var(--text-muted); font-size: 0.9rem;">${timeAgo(c.timestamp)}</td>
+                        <td><span class="${statusBadgeClass(c.status)}">${c.status}</span></td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (e) {
+                document.querySelector('#complaintsTable tbody').innerHTML = 
+                    `<tr><td colspan="4" style="text-align:center; color: var(--danger);">Failed to load</td></tr>`;
+            }
+        });
+    </script>
+</body>
+</html>
